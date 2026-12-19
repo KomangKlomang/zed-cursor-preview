@@ -82,9 +82,22 @@ $settings = if (Test-Path -LiteralPath $settingsPath) {
 $settings | Add-Member -Force -NotePropertyName base_keymap -NotePropertyValue 'Cursor'
 $settings | Add-Member -Force -NotePropertyName restore_on_startup -NotePropertyValue 'last_workspace'
 $settings | Add-Member -Force -NotePropertyName theme -NotePropertyValue ([pscustomobject]@{
-    mode = 'dark'
+    mode = 'light'
     dark = 'One Dark'
     light = 'One Light'
+})
+$settings | Add-Member -Force -NotePropertyName theme_overrides -NotePropertyValue ([pscustomobject]@{
+    'One Light' = [pscustomobject]@{
+        'editor.background' = '#fdf6e3'
+        'editor.foreground' = '#073642'
+        'editor.gutter.background' = '#eee8d5'
+        'editor.active_line.background' = '#eee8d5'
+        'editor.selection' = '#d9e8e8'
+        'panel.background' = '#eee8d5'
+        'tab_bar.background' = '#eee8d5'
+        'status_bar.background' = '#eee8d5'
+        'toolbar.background' = '#eee8d5'
+    }
 })
 Write-Json $settingsPath $settings
 

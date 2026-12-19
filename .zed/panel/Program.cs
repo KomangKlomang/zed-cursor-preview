@@ -11,6 +11,7 @@ partial class Preview : Form {
     [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] static extern bool IsWindow(IntPtr hwnd);
     record OwnerRef(IntPtr Handle) : IWin32Window;
+    readonly bool dedicated;
     readonly IntPtr zed;
     WebView2 web;
     readonly Button pick = new(), fold = new(), refresh = new(), close = new();
@@ -28,21 +29,25 @@ partial class Preview : Form {
     double ratio = 0.305;
     FileSystemWatcher watcher;
     DateTime reloadAt = DateTime.MaxValue;
-    static Color ink = Color.FromArgb(223,229,238), surface = Color.FromArgb(32,35,41);
-    static Color blue = Color.FromArgb(38,103,184);
+    static Color ink = Color.FromArgb(7,54,66), surface = Color.FromArgb(253,246,227);
+    static Color blue = Color.FromArgb(38,139,210);
     [STAThread]
     static void Main(string[] args) {
         ApplicationConfiguration.Initialize();
         StartPanel(args);
     }
-    Preview(IntPtr owner, EventWaitHandle signal, EventWaitHandle done,string request,string root,string page) {
-        zed=owner; reopen=signal; finished=done; sessionFile=request; project=root; entry=page;
+    Preview(IntPtr owner, EventWaitHandle signal, EventWaitHandle done,string request,string root,string page,bool dedicatedMode) {
+        zed=owner; dedicated=dedicatedMode; reopen=signal; finished=done; sessionFile=request; project=root; entry=page;
         data=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"ZedLocalPreview","Profile");
-        Text="Zed · Preview"; FormBorderStyle=FormBorderStyle.None; ShowInTaskbar=false;
-        StartPosition=FormStartPosition.Manual; BackColor=surface; ForeColor=ink; Font=new Font("Segoe UI",9);
+        Text="Zed · Browser Preview";
+        FormBorderStyle=dedicated?FormBorderStyle.Sizable:FormBorderStyle.None;
+        ShowInTaskbar=dedicated;
+        StartPosition=dedicated?FormStartPosition.CenterScreen:FormStartPosition.Manual;
+        if(dedicated){ClientSize=new Size(1180,800);MinimumSize=new Size(760,520);MaximizeBox=true;MinimizeBox=true;}
+        BackColor=surface; ForeColor=ink; Font=new Font("Segoe UI",9);
         Controls.AddRange(new Control[]{grip,pick,refresh,fold,status});
         SetupBrowser(); SetupTabs();
-        grip.BackColor=Color.FromArgb(64,72,86); grip.Cursor=Cursors.SizeWE;
+        grip.BackColor=Color.FromArgb(238,232,213); grip.Cursor=Cursors.SizeWE;
         grip.MouseDown+=(_,e)=>dragging=e.Button==MouseButtons.Left;
         grip.MouseUp+=(_,_)=>dragging=false;
         grip.MouseMove+=(_,_)=>{
@@ -52,11 +57,11 @@ partial class Preview : Form {
         };
         foreach(var b in new[]{pick,refresh,fold,close}){
             b.FlatStyle=FlatStyle.Flat; b.FlatAppearance.BorderSize=0; b.Cursor=Cursors.Hand;
-            b.ForeColor=ink; b.BackColor=Color.FromArgb(50,55,65);
+            b.ForeColor=ink; b.BackColor=Color.FromArgb(238,232,213);
         }
         title.Text="Preview   /   "+Path.GetFileName(page); title.AutoEllipsis=true;
         title.TextAlign=status.TextAlign=ContentAlignment.MiddleLeft; status.AutoEllipsis=true;
-        status.ForeColor=Color.FromArgb(175,193,215); status.Text="Memuat halaman lokal…";
+        status.ForeColor=Color.FromArgb(101,123,131); status.Text="Memuat halaman lokal…";
         pick.Enabled=refresh.Enabled=false;
         pick.Text="Pilih elemen"; refresh.Text="↻"; fold.Text="—"; close.Text="×";
         pick.BackColor=blue;
@@ -81,7 +86,7 @@ partial class Preview : Form {
                 }catch(IOException){}
                 finished.Set();return;
             }
-            if(!IsIconic(zed)){AlignPanel();FollowEditor();}
+            if(!IsIconic(zed)){if(!dedicated)AlignPanel();FollowEditor();}
             if(ready && DateTime.UtcNow>reloadAt){reloadAt=DateTime.MaxValue; web.Reload();}
         };
         watcher=new FileSystemWatcher(File.Exists(entry)?Path.GetDirectoryName(entry)!:project){IncludeSubdirectories=false,SynchronizingObject=this};
@@ -96,6 +101,7 @@ partial class Preview : Form {
     }
     int U(int units)=>(int)Math.Round(units*DeviceDpi/96.0);
     void AlignPanel(){
+        if(dedicated)return;
         Point p=new();
         if(!GetClientRect(zed,out var r)||!ClientToScreen(zed,ref p)||r.Width<260||r.Height<170)return;
         int inset=r.Width>U(1100)?U(244):U(6);
@@ -125,7 +131,7 @@ partial class Preview : Form {
     }
     async Task SetPick(bool value){
         picking=value;
-        pick.BackColor=value?Color.FromArgb(166,71,42):blue;
+        pick.BackColor=value?Color.FromArgb(203,75,22):blue;
         pick.Text=value?"Batal":"Pilih elemen";
         status.Text=value?"Klik elemen untuk menambahkannya ke draf Codex":"Alt + klik   ·   Tambahkan elemen ke chat Codex";
         if(ready)await web.ExecuteScriptAsync("window.__zedPick?.("+(value?"true":"false")+")");

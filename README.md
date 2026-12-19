@@ -5,6 +5,9 @@ Konfigurasi Zed untuk workflow mirip Cursor di Windows.
 Fitur yang disertakan:
 
 - layout Agentic untuk chat Codex, editor, preview, dan project tree
+- preview dedicated yang tidak menempel/melayang di atas Zed
+- palet Solarized Cream untuk Zed dan panel preview
+- watermark axolotl pada halaman Tab baru preview
 - browser preview lokal dengan tab, alamat URL, localhost, tombol kembali dan maju
 - element picker yang menambahkan selector, teks, dan file ke draf chat Codex
 - shortcut `Ctrl+Alt+P` untuk membuka atau melipat preview
@@ -37,4 +40,4 @@ Untuk memilih elemen, klik `Pilih elemen` di preview lalu klik elemen halaman. D
 | `Ctrl+Shift+T` | Buka kembali tab terakhir |
 | `Ctrl+O` | Pilih folder proyek |
 
-Preview disimpan di `%LOCALAPPDATA%\\ZedLocalPreview`. Konfigurasi Zed tetap berada di `%APPDATA%\\Zed`.
+Preview dibuka sebagai window dedicated yang bisa dipindah, di-resize, minimize, dan ditutup sendiri. Preview disimpan di `%LOCALAPPDATA%\\ZedLocalPreview`. Konfigurasi Zed tetap berada di `%APPDATA%\\Zed`.

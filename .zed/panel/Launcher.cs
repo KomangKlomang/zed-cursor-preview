@@ -4,7 +4,7 @@ partial class Preview {
     static string StateDir=>Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"ZedLocalPreview");
     static void StartPanel(string[] args){
         Directory.CreateDirectory(StateDir);
-        bool launch=args.Contains("--launch"),standalone=args.Contains("--standalone");
+        bool launch=args.Contains("--launch"),standalone=!args.Contains("--overlay");
         string root=Directory.GetCurrentDirectory();
         string last=Path.Combine(StateDir,"last-folder.txt");
         if(launch&&File.Exists(last)&&Directory.Exists(File.ReadAllText(last)))root=File.ReadAllText(last);
@@ -37,8 +37,8 @@ partial class Preview {
             if(root==Directory.GetCurrentDirectory())possible.Add(Path.GetFullPath(Path.Combine(root,"..",tab)));
             file=possible.FirstOrDefault(File.Exists)??"";
         }
-        using var preview=new Preview(handle,signal,done,request,root,file);
-        if(standalone){preview.ShowInTaskbar=true;preview.Show();}
+        using var preview=new Preview(handle,signal,done,request,root,file,standalone);
+        if(standalone)preview.Show();
         else preview.Show(new OwnerRef(handle));
         Application.Run(preview);
     }

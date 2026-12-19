@@ -34,7 +34,7 @@ partial class Preview {
         Controls.AddRange(browserControls);
         void Style(Button b,string caption,string hint,Action click){
             b.Text=caption;b.AccessibleName=hint;b.Cursor=Cursors.Hand;
-            b.FlatStyle=FlatStyle.Flat;b.FlatAppearance.BorderSize=0;b.BackColor=Color.FromArgb(45,50,59);
+            b.FlatStyle=FlatStyle.Flat;b.FlatAppearance.BorderSize=0;b.BackColor=Color.FromArgb(238,232,213);
             b.AutoEllipsis=true;b.UseMnemonic=false;
             hints.SetToolTip(b,hint);b.Click+=(_,_)=>click();
         }
@@ -46,11 +46,11 @@ partial class Preview {
         Style(fileLink,File.Exists(entry)?Path.GetFileName(entry):"Buka HTML…","Preview HTML aktif",()=>{if(File.Exists(currentHtml))OpenHtml(currentHtml);else ChooseFile();});
         Style(serverLink,"localhost:4173","Buka server lokal",()=>Go(serverLink.Text));
         Style(browse,"Lainnya ▾","File dan server lokal",MenuPages);
-        fileLink.ForeColor=Color.FromArgb(151,202,255);
-        serverLink.ForeColor=Color.FromArgb(119,221,181);
+        fileLink.ForeColor=Color.FromArgb(38,139,210);
+        serverLink.ForeColor=Color.FromArgb(42,161,152);
         address.AccessibleName="Alamat web atau file HTML";
         address.PlaceholderText="localhost:5173 atau https://…";
-        address.BackColor=Color.FromArgb(19,22,28);address.ForeColor=ink;
+        address.BackColor=Color.FromArgb(255,251,239);address.ForeColor=ink;
         address.BorderStyle=BorderStyle.FixedSingle;address.Font=new Font("Segoe UI",10);
         address.KeyDown+=(_,e)=>{
             if(e.KeyCode==Keys.Enter){e.SuppressKeyPress=true;Go(address.Text);}

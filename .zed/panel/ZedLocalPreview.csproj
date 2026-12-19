@@ -10,6 +10,7 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4402.50" />
     <EmbeddedResource Include="Picker.js" />
+    <EmbeddedResource Include="Axolotl.png" />
   </ItemGroup>
   <Target Name="OnlyWinForms" BeforeTargets="ResolveAssemblyReferences">
     <ItemGroup>
