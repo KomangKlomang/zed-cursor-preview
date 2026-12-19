@@ -8,7 +8,13 @@ partial class Preview {
     [DllImport("user32.dll")] static extern uint MapVirtualKeyW(uint code,uint map);
     static string CleanLabel(string value)=>new string((value??"").Where(c=>!char.IsControl(c)&&c!='\u2028'&&c!='\u2029').Take(80).ToArray()).Trim();
     int selectionVersion;
-    bool ZedAction(Keys key) {
+    async void FocusChat(){
+        SetForegroundWindow(zed);
+        await Task.Delay(90);
+        if(!IsDisposed&&!ZedAction(Keys.F16))status.Text="Tekan Ctrl+Alt+A di Zed";
+    }
+    bool ZedAction(Keys key)=>PostZedAction(zed,key);
+    static bool PostZedAction(IntPtr zed,Keys key) {
         if(GetForegroundWindow()!=zed||!IsWindow(zed))return false;
         int scan=(int)MapVirtualKeyW((uint)key,0)<<16;
         // Only the target Zed window receives these dedicated keymap actions.

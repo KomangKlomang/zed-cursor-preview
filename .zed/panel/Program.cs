@@ -12,8 +12,11 @@ partial class Preview : Form {
     [DllImport("user32.dll")] static extern bool IsWindow(IntPtr hwnd);
     record OwnerRef(IntPtr Handle) : IWin32Window;
     readonly IntPtr zed;
+    readonly DockLayout bottomDock=new();
+    bool keepEditorFocus;
+    protected override bool ShowWithoutActivation=>keepEditorFocus;
     WebView2 web;
-    readonly Button pick = new(), fold = new(), refresh = new(), close = new();
+    readonly Button pick = new(), fold = new(), refresh = new(), close = new(), chat = new();
     readonly Label status = new(), title = new();
     readonly Panel grip = new();
     readonly System.Windows.Forms.Timer timer = new(){Interval=90};
@@ -40,8 +43,10 @@ partial class Preview : Form {
         data=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"ZedLocalPreview","Profile");
         Text="Zed · Preview"; FormBorderStyle=FormBorderStyle.None; ShowInTaskbar=false;
         StartPosition=FormStartPosition.Manual; BackColor=surface; ForeColor=ink; Font=new Font("Segoe UI",9);
-        Controls.AddRange(new Control[]{grip,pick,refresh,fold,status});
+        Controls.AddRange(new Control[]{grip,pick,refresh,fold,status,chat});
         SetupBrowser(); SetupTabs();
+        MakeButton(chat,"✦ Codex","Buka panel Agent di Zed  ·  Ctrl+Alt+A",FocusChat);
+        chat.BackColor=Color.FromArgb(94,39,80);
         grip.BackColor=Color.FromArgb(94,39,80); grip.Cursor=Cursors.SizeWE;
         grip.MouseDown+=(_,e)=>dragging=e.Button==MouseButtons.Left;
         grip.MouseUp+=(_,_)=>dragging=false;
@@ -65,7 +70,7 @@ partial class Preview : Form {
         refresh.Click+=(_,_)=>web.Reload();
         fold.Click+=(_,_)=>Fold(!folded); 
         Resize+=(_,_)=>Arrange();
-        Shown+=(_,_)=>NewTab(entry);
+        Shown+=(_,_)=>{NewTab(entry);keepEditorFocus=false;};
         timer.Tick+=(_,_)=>{
             if(!IsWindow(zed)){Close();return;}
             if(reopen.WaitOne(0)){
@@ -76,7 +81,7 @@ partial class Preview : Form {
                     string file=lines.Length>1?lines[1]:"";
                     if(File.Exists(file) && Html(file) && !string.Equals(LocalFile(web.CoreWebView2?.Source),file,StringComparison.OrdinalIgnoreCase)){
                         Fold(false);OpenEditorPage(file);
-                    }else if(show||folded||AtHome){Fold(false);Activate();if(AtHome)address.Focus();}
+                    }else if(show||folded){Fold(false);if(!show){Activate();if(AtHome)address.Focus();}}
                     else Fold(true);
                 }catch(IOException){}
                 finished.Set();return;
@@ -91,22 +96,33 @@ partial class Preview : Form {
                 && Path.GetFileName(e.Name)!="selected-element.json")reloadAt=DateTime.UtcNow.AddMilliseconds(320);
         }
         watcher.Changed+=Saved; watcher.Created+=Saved; watcher.Renamed+=Saved;
-        FormClosed+=(_,_)=>{timer.Dispose();watcher.Dispose();};
+        FormClosed+=(_,_)=>{timer.Dispose();watcher.Dispose();bottomDock.Dispose();};
         AlignPanel();timer.Start();
     }
     int U(int units)=>(int)Math.Round(units*DeviceDpi/96.0);
     void AlignPanel(){
         Point p=new();
         if(!GetClientRect(zed,out var r)||!ClientToScreen(zed,ref p)||r.Width<260||r.Height<170)return;
-        int inset=r.Width>U(1100)?U(244):U(6);
-        int w=folded?U(116):Math.Min(r.Width-inset-8,Math.Max(U(370),(int)(ratio*r.Width)));
-        int h=folded?U(36):r.Height-U(102);
+        bottomDock.Update(WindowTitle(zed));
+        SyncFolders();
+        int inset=r.Width>=U(1040)?U(240):U(6);
+        int available=Math.Max(U(370),r.Width-inset-U(675));
+        int w=folded?U(116):Math.Min(Math.Min(available,r.Width-inset-8),Math.Max(U(370),(int)(ratio*r.Width)));
+        // The 14px Zed UI has a 26px status bar below the dock.
+        int bottom=bottomDock.Height>0?U(26+bottomDock.Height):U(r.Height>U(610)?142:42);
+        int room=r.Height-U(66)-bottom;
+        if(bottomDock.Zoomed||room<U(36)){
+            if(Visible)Hide();
+            return;
+        }
+        if(!Visible&&IsHandleCreated&&timer.Enabled){keepEditorFocus=true;Show();keepEditorFocus=false;}
+        int h=folded?U(36):room;
         var next=new Rectangle(p.X+r.Width-w-inset,p.Y+U(66),w,h);
         if(Bounds!=next) Bounds=next;
     }
     void Fold(bool hide){
         folded=hide; fold.Text=hide?"◀ Preview":"—";
-        foreach(var c in new Control[]{grip,pick,refresh,status,strip,plus,folderButton})c.Visible=!hide;
+        foreach(var c in new Control[]{grip,pick,refresh,status,strip,plus,folderButton,chat})c.Visible=!hide;
         if(web!=null)web.Visible=!hide&&!AtHome;
         home.Visible=!hide&&AtHome;
         foreach(var c in browserControls)c.Visible=!hide;
@@ -121,7 +137,8 @@ partial class Preview : Form {
         fold.SetBounds(w-U(40),U(6),U(30),U(29));
         LayoutTabs(w,h);
         LayoutBrowser(w);
-        status.SetBounds(U(14),h-U(32),w-U(22),U(32));
+        chat.SetBounds(U(10),h-U(29),U(80),U(26));
+        status.SetBounds(U(98),h-U(32),Math.Max(1,w-U(104)),U(32));
     }
     async Task SetPick(bool value){
         picking=value;

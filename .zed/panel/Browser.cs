@@ -173,6 +173,7 @@ partial class Preview {
         }
     }
     protected override bool ProcessCmdKey(ref Message msg,Keys key){
+        if(key==(Keys.Control|Keys.Alt|Keys.A)){FocusChat();return true;}
         if(key==(Keys.Control|Keys.T)){NewTab("");return true;}
         if(key==(Keys.Control|Keys.W)){CloseTab(active);return true;}
         if(key==(Keys.Control|Keys.Tab)){SelectPage(pages[(pages.IndexOf(active)+1)%pages.Count]);return true;}

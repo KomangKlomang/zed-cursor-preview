@@ -14,6 +14,44 @@ partial class Preview {
     readonly Panel strip=new(),home=new();
     readonly Button plus=new(),folderButton=new(),reopenButton=new(),openFileButton=new(),homeFolder=new();
     readonly Label headline=new(),subhead=new();
+    readonly FlowLayoutPanel choices=new(){AutoScroll=true,WrapContents=false,FlowDirection=FlowDirection.TopDown};
+    string[] shownFolders=[];
+    long waitForFolder;
+    void SyncFolders(){
+        var dirs=bottomDock.Folders;
+        if(Environment.TickCount64<waitForFolder&&!dirs.Contains(project,StringComparer.OrdinalIgnoreCase))return;
+        if(dirs.SequenceEqual(shownFolders)&&shownFolders.Length>0)return;
+        if(dirs.Length==0)dirs=[project];
+        if(dirs.SequenceEqual(shownFolders))return;
+        shownFolders=dirs;
+        if(!dirs.Contains(project,StringComparer.OrdinalIgnoreCase))project=dirs[0];
+        RenderFolders();
+    }
+    void RenderFolders(){
+        while(choices.Controls.Count>0)choices.Controls[0].Dispose();
+        foreach(var path in shownFolders){
+            var b=new Button{TextAlign=ContentAlignment.MiddleLeft,Padding=new Padding(U(9),0,0,0)};
+            bool selected=string.Equals(project,path,StringComparison.OrdinalIgnoreCase);
+            MakeButton(b,(selected?"✓  ":"    ")+Path.GetFileName(path)+"\n    "+path,path,()=>{
+                if(!Directory.Exists(path)){status.Text="Folder tidak ditemukan";return;}
+                project=path;
+                currentHtml=Path.Combine(project,"index.html");
+                fileLink.Text=File.Exists(currentHtml)?"index.html":"Buka HTML…";
+                RenderFolders();
+                if(File.Exists(currentHtml))OpenEditorPage(currentHtml);
+                else ChooseFile();
+            });
+            b.AccessibleName=path;
+            b.BackColor=selected?Color.FromArgb(94,39,80):Color.FromArgb(60,13,45);
+            b.ForeColor=selected?Color.FromArgb(255,198,160):ink;
+            b.Margin=new Padding(0,0,0,U(5));
+            b.Height=U(54);
+            choices.Controls.Add(b);
+        }
+        hints.SetToolTip(folderButton,"Folder preview  ·  "+project);
+        folderButton.Text="▾  "+Path.GetFileName(project);
+        Arrange();
+    }
     Page active;
     bool AtHome=>active==null||active.Pending.Length==0;
     void MakeButton(Button b,string text,string help,Action act){
@@ -29,14 +67,15 @@ partial class Preview {
         MakeButton(plus,"+","Tab baru  ·  Ctrl+T",()=>NewTab(""));
         plus.BringToFront();
         plus.Font=new Font("Segoe UI",13);
-        MakeButton(folderButton,"Buka Folder","Buka folder di Zed",ChooseFolder);
+        MakeButton(folderButton,"Proyek ▾","Daftar proyek",()=>{if(!AtHome)NewTab("");else choices.Focus();});
         folderButton.BackColor=Color.FromArgb(233,84,32);
         home.BackColor=Color.FromArgb(48,10,36);
         home.Controls.AddRange(new Control[]{headline,subhead,homeFolder,openFileButton,reopenButton});
-        headline.Text="Tab baru";headline.Font=new Font("Segoe UI",17,FontStyle.Bold);
-        subhead.Text="Ketik alamat di atas atau pilih file dari proyek.";
+        home.Controls.Add(choices);
+        headline.Text="Folder di Zed";headline.Font=new Font("Segoe UI",16,FontStyle.Bold);
+        subhead.Text="Klik folder untuk preview.  ✓  Folder preview aktif";
         subhead.ForeColor=Color.FromArgb(211,215,207);
-        MakeButton(homeFolder,"Buka Folder…","Buka folder proyek",ChooseFolder);
+        MakeButton(homeFolder,"Buka proyek lain…","Buka proyek terpisah di Zed",ChooseFolder);
         homeFolder.BackColor=blue;
         MakeButton(openFileButton,"Buka HTML…","Pilih file HTML",ChooseFile);
         MakeButton(reopenButton,"Buka kembali tab terakhir","Buka kembali tab terakhir  ·  Ctrl+Shift+T",ReopenTab);
@@ -63,18 +102,23 @@ partial class Preview {
         var bounds=new Rectangle(U(5),U(114),Math.Max(1,w-U(6)),Math.Max(1,h-U(146)));
         home.Bounds=bounds;
         if(web!=null)web.Bounds=bounds;
-        int x=Math.Max(U(10),(home.Width-U(316))/2),y=Math.Max(0,Math.Min(U(125),(home.Height-U(205))/2));
-        headline.SetBounds(x,y,U(315),U(41));
-        subhead.SetBounds(x,y+U(44),U(315),U(39));
-        homeFolder.SetBounds(x,y+U(92),U(152),U(38));
-        openFileButton.SetBounds(x+U(162),y+U(92),U(152),U(38));
-        reopenButton.SetBounds(x,y+U(143),U(314),U(34));
+        int widthHome=Math.Max(1,Math.Min(U(490),home.Width-U(32))),x=(home.Width-widthHome)/2;
+        int y=Math.Clamp((home.Height-U(360))/3,0,U(55));
+        headline.SetBounds(x,y,widthHome,U(36));
+        subhead.SetBounds(x,y+U(37),widthHome,U(28));
+        int listHeight=Math.Max(U(59),Math.Min(Math.Max(1,choices.Controls.Count)*U(59),home.Height-y-U(165)));
+        choices.SetBounds(x,y+U(72),widthHome,listHeight);
+        foreach(Control b in choices.Controls)b.Width=Math.Max(1,widthHome-(choices.Controls.Count*U(59)>listHeight?U(22):0));
+        int row=choices.Bottom+U(8);
+        homeFolder.SetBounds(x,row,widthHome/2-U(4),U(37));
+        openFileButton.SetBounds(x+widthHome/2+U(4),row,widthHome/2-U(4),U(37));
+        reopenButton.SetBounds(x,row+U(44),widthHome,U(34));
     }
     void NewTab(string target){
         var t=new Page{Pending=target??""};
         t.View.KeyDown+=(_,e)=>{
             if(e.KeyData is (Keys.Control|Keys.T) or (Keys.Control|Keys.W) or (Keys.Control|Keys.L) or
-               (Keys.Control|Keys.Tab) or (Keys.Control|Keys.Shift|Keys.T) or (Keys.Control|Keys.O) or (Keys.Control|Keys.Alt|Keys.P)){
+               (Keys.Control|Keys.Tab) or (Keys.Control|Keys.Shift|Keys.T) or (Keys.Control|Keys.O) or (Keys.Control|Keys.Alt|Keys.P) or (Keys.Control|Keys.Alt|Keys.A)){
                 e.Handled=true;
                 var keys=e.KeyData;
                 BeginInvoke(()=>{if(t==active){var msg=new Message();ProcessCmdKey(ref msg,keys);}});
@@ -108,8 +152,8 @@ partial class Preview {
         pick.Enabled=ready&&IsLocal(web.CoreWebView2?.Source);refresh.Enabled=ready;
         status.Text=AtHome?"Ctrl+T   Tab baru      Ctrl+W   Tutup tab":pick.Enabled?"Alt + klik   ·   Tambahkan elemen ke chat Codex":"Preview web";
         Arrange();
-        if(AtHome){address.Focus();address.SelectAll();}
-        else {web.Focus();UpdateAddress();}
+        if(AtHome){if(!keepEditorFocus){address.Focus();address.SelectAll();}}
+        else {if(!keepEditorFocus)web.Focus();UpdateAddress();}
     }
     void CloseTab(Page t){
         int index=pages.IndexOf(t);
@@ -175,9 +219,14 @@ partial class Preview {
         try{
             var cli=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Programs","Zed","bin","zed.exe");
             var cmd=new ProcessStartInfo(cli){UseShellExecute=false,CreateNoWindow=true};
-            cmd.ArgumentList.Add("--add");cmd.ArgumentList.Add(dialog.SelectedPath);
+            cmd.ArgumentList.Add("--existing");cmd.ArgumentList.Add(dialog.SelectedPath);
             Process.Start(cmd);
             project=dialog.SelectedPath;
+            waitForFolder=Environment.TickCount64+5000;
+            currentHtml="";
+            fileLink.Text="Buka HTML…";
+            shownFolders=[project];
+            RenderFolders();
             File.WriteAllText(Path.Combine(StateDir,"last-folder.txt"),project);
             string index=Path.Combine(project,"index.html");
             if(File.Exists(index))OpenEditorPage(index);
