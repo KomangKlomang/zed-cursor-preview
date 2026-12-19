@@ -2,6 +2,7 @@ $ErrorActionPreference = 'Stop'
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '.')).Path
 $panelProject = Join-Path $repoRoot '.zed\panel\ZedLocalPreview.csproj'
+$previewScript = Join-Path $repoRoot '.zed\preview.mjs'
 $installRoot = Join-Path $env:LOCALAPPDATA 'ZedLocalPreview'
 $previewExe = Join-Path $installRoot 'tabs\ZedLocalPreview.exe'
 $zedConfig = Join-Path $env:APPDATA 'Zed'
@@ -40,7 +41,18 @@ function Write-Json($path,$value) {
 
 $tasksPath = Join-Path $zedConfig 'tasks.json'
 $tasks = [System.Collections.ArrayList](Read-JsonArray $tasksPath)
-$tasks = [System.Collections.ArrayList]@($tasks | Where-Object { $_.label -ne 'Zed Preview - Pilih elemen' })
+$tasks = [System.Collections.ArrayList]@($tasks | Where-Object { $_.label -notin @('Preview web lokal (browser)','Zed Preview - Pilih elemen') })
+[void]$tasks.Add([pscustomobject]@{
+    label = 'Preview web lokal (browser)'
+    command = 'node'
+    args = @($previewScript)
+    cwd = $repoRoot
+    use_new_terminal = $true
+    allow_concurrent_runs = $false
+    save = 'current'
+    show_command = $false
+    show_summary = $true
+})
 [void]$tasks.Add([pscustomobject]@{
     label = 'Zed Preview - Pilih elemen'
     command = $previewExe
