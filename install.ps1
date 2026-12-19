@@ -2,7 +2,6 @@ $ErrorActionPreference = 'Stop'
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '.')).Path
 $panelProject = Join-Path $repoRoot '.zed\panel\ZedLocalPreview.csproj'
-$previewScript = Join-Path $repoRoot '.zed\preview.mjs'
 $installRoot = Join-Path $env:LOCALAPPDATA 'ZedLocalPreview'
 $previewExe = Join-Path $installRoot 'tabs\ZedLocalPreview.exe'
 $zedConfig = Join-Path $env:APPDATA 'Zed'
@@ -41,18 +40,7 @@ function Write-Json($path,$value) {
 
 $tasksPath = Join-Path $zedConfig 'tasks.json'
 $tasks = [System.Collections.ArrayList](Read-JsonArray $tasksPath)
-$tasks = [System.Collections.ArrayList]@($tasks | Where-Object { $_.label -notin @('Preview web lokal (browser)','Zed Preview - Pilih elemen') })
-[void]$tasks.Add([pscustomobject]@{
-    label = 'Preview web lokal (browser)'
-    command = 'node'
-    args = @($previewScript)
-    cwd = $repoRoot
-    use_new_terminal = $true
-    allow_concurrent_runs = $false
-    save = 'current'
-    show_command = $false
-    show_summary = $true
-})
+$tasks = [System.Collections.ArrayList]@($tasks | Where-Object { $_.label -ne 'Zed Preview - Pilih elemen' })
 [void]$tasks.Add([pscustomobject]@{
     label = 'Zed Preview - Pilih elemen'
     command = $previewExe
@@ -93,30 +81,24 @@ $settings = if (Test-Path -LiteralPath $settingsPath) {
 }
 $settings | Add-Member -Force -NotePropertyName base_keymap -NotePropertyValue 'Cursor'
 $settings | Add-Member -Force -NotePropertyName restore_on_startup -NotePropertyValue 'last_workspace'
-$settings | Add-Member -Force -NotePropertyName agent -NotePropertyValue ([pscustomobject]@{
-    enabled = $true
-    dock = 'left'
-    threads_sidebar = [pscustomobject]@{
-        auto_open = $true
-        position = 'left'
-    }
-})
 $settings | Add-Member -Force -NotePropertyName theme -NotePropertyValue ([pscustomobject]@{
-    mode = 'light'
+    mode = 'dark'
     dark = 'One Dark'
     light = 'One Light'
 })
 $settings | Add-Member -Force -NotePropertyName theme_overrides -NotePropertyValue ([pscustomobject]@{
-    'One Light' = [pscustomobject]@{
-        'editor.background' = '#fdf6e3'
-        'editor.foreground' = '#073642'
-        'editor.gutter.background' = '#eee8d5'
-        'editor.active_line.background' = '#eee8d5'
-        'editor.selection' = '#d9e8e8'
-        'panel.background' = '#eee8d5'
-        'tab_bar.background' = '#eee8d5'
-        'status_bar.background' = '#eee8d5'
-        'toolbar.background' = '#eee8d5'
+    'One Dark' = [pscustomobject]@{
+        'editor.background' = '#300a24'
+        'editor.foreground' = '#eeeeec'
+        'editor.gutter.background' = '#3c0d2d'
+        'editor.active_line.background' = '#5e2750'
+        'editor.selection' = '#77216f'
+        'panel.background' = '#3c0d2d'
+        'tab_bar.background' = '#300a24'
+        'status_bar.background' = '#5e2750'
+        'toolbar.background' = '#3c0d2d'
+        'terminal.background' = '#300a24'
+        'terminal.foreground' = '#eeeeec'
     }
 })
 Write-Json $settingsPath $settings

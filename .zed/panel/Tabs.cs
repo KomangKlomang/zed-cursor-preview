@@ -1,7 +1,6 @@
 using Microsoft.Web.WebView2.WinForms;
 using Microsoft.Web.WebView2.Core;
 using System.Diagnostics;
-using System.Drawing.Imaging;
 
 partial class Preview {
     sealed class Page {
@@ -15,14 +14,13 @@ partial class Preview {
     readonly Panel strip=new(),home=new();
     readonly Button plus=new(),folderButton=new(),reopenButton=new(),openFileButton=new(),homeFolder=new();
     readonly Label headline=new(),subhead=new();
-    Image axolotlWatermark;
     Page active;
     bool AtHome=>active==null||active.Pending.Length==0;
     void MakeButton(Button b,string text,string help,Action act){
         b.Text=text;b.AccessibleName=help;b.UseMnemonic=false;
         b.FlatStyle=FlatStyle.Flat;b.FlatAppearance.BorderSize=0;b.Cursor=Cursors.Hand;
-        b.BackColor=Color.FromArgb(238,232,213);b.ForeColor=ink;b.AutoEllipsis=true;
-        b.FlatAppearance.MouseOverBackColor=Color.FromArgb(225,216,191);
+        b.BackColor=Color.FromArgb(60,13,45);b.ForeColor=ink;b.AutoEllipsis=true;
+        b.FlatAppearance.MouseOverBackColor=Color.FromArgb(94,39,80);
         hints.SetToolTip(b,help);
         b.Click+=(_,_)=>act();
     }
@@ -32,32 +30,17 @@ partial class Preview {
         plus.BringToFront();
         plus.Font=new Font("Segoe UI",13);
         MakeButton(folderButton,"Buka Folder","Buka folder di Zed",ChooseFolder);
-        folderButton.BackColor=Color.FromArgb(38,139,210);
-        home.BackColor=Color.FromArgb(253,246,227);
+        folderButton.BackColor=Color.FromArgb(233,84,32);
+        home.BackColor=Color.FromArgb(48,10,36);
         home.Controls.AddRange(new Control[]{headline,subhead,homeFolder,openFileButton,reopenButton});
         headline.Text="Tab baru";headline.Font=new Font("Segoe UI",17,FontStyle.Bold);
         subhead.Text="Ketik alamat di atas atau pilih file dari proyek.";
-        subhead.ForeColor=Color.FromArgb(101,123,131);
+        subhead.ForeColor=Color.FromArgb(211,215,207);
         MakeButton(homeFolder,"Buka Folder…","Buka folder proyek",ChooseFolder);
         homeFolder.BackColor=blue;
         MakeButton(openFileButton,"Buka HTML…","Pilih file HTML",ChooseFile);
         MakeButton(reopenButton,"Buka kembali tab terakhir","Buka kembali tab terakhir  ·  Ctrl+Shift+T",ReopenTab);
-        reopenButton.ForeColor=Color.FromArgb(38,139,210);
-        try {
-            using var stream=typeof(Preview).Assembly.GetManifestResourceStream("ZedLocalPreview.Axolotl.png");
-            if(stream!=null){using var source=Image.FromStream(stream);axolotlWatermark=new Bitmap(source);}
-            home.Paint+=(_,e)=>{
-                if(axolotlWatermark==null||home.Width<1||home.Height<1)return;
-                int size=Math.Min(Math.Min(home.Width/2,home.Height-40),420);
-                if(size<80)return;
-                var target=new Rectangle(home.Width-size-28,Math.Max(20,(home.Height-size)/2),size,size);
-                using var attributes=new ImageAttributes();
-                var matrix=new ColorMatrix{Matrix33=.16f};
-                attributes.SetColorMatrix(matrix);
-                e.Graphics.DrawImage(axolotlWatermark,target,0,0,axolotlWatermark.Width,axolotlWatermark.Height,GraphicsUnit.Pixel,attributes);
-            };
-            home.Resize+=(_,_)=>home.Invalidate();
-        } catch { }
+        reopenButton.ForeColor=Color.FromArgb(129,212,250);
         strip.MouseWheel+=(_,e)=>{if(pages.Count>1)SelectPage(pages[(pages.IndexOf(active)+(e.Delta<0?1:-1)+pages.Count)%pages.Count]);};
         FormClosing+=(_,e)=>{
             if(e.CloseReason==CloseReason.UserClosing && IsWindow(zed) && !ShowInTaskbar){
@@ -72,8 +55,8 @@ partial class Preview {
         int left=-offset;
         foreach(var t in pages){
             t.Label.SetBounds(left,0,width-U(27),U(31)); t.Remove.SetBounds(left+width-U(27),0,U(25),U(31));
-            t.Label.BackColor=t.Remove.BackColor=t==active?Color.FromArgb(238,232,213):Color.FromArgb(245,239,220);
-            t.Label.ForeColor=t==active?Color.FromArgb(7,54,66):Color.FromArgb(101,123,131);
+            t.Label.BackColor=t.Remove.BackColor=t==active?Color.FromArgb(94,39,80):Color.FromArgb(60,13,45);
+            t.Label.ForeColor=t==active?Color.White:Color.FromArgb(211,215,207);
             left+=width;
         }
         plus.SetBounds(strip.Left+Math.Min(strip.Width,left)+U(4),U(6),U(31),U(29));
