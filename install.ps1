@@ -93,6 +93,14 @@ $settings = if (Test-Path -LiteralPath $settingsPath) {
 }
 $settings | Add-Member -Force -NotePropertyName base_keymap -NotePropertyValue 'Cursor'
 $settings | Add-Member -Force -NotePropertyName restore_on_startup -NotePropertyValue 'last_workspace'
+$settings | Add-Member -Force -NotePropertyName agent -NotePropertyValue ([pscustomobject]@{
+    enabled = $true
+    dock = 'left'
+    threads_sidebar = [pscustomobject]@{
+        auto_open = $true
+        position = 'left'
+    }
+})
 $settings | Add-Member -Force -NotePropertyName theme -NotePropertyValue ([pscustomobject]@{
     mode = 'light'
     dark = 'One Dark'

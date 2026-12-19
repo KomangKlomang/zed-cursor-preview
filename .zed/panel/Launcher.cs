@@ -1,7 +1,22 @@
 using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.Windows.Forms;
 
 partial class Preview {
     static string StateDir=>Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"ZedLocalPreview");
+    [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr hwnd,int command);
+    static void EnsureAgenticLayout(Process target){
+        if(target==null||target.MainWindowHandle==IntPtr.Zero)return;
+        ShowWindow(target.MainWindowHandle,9);
+        SetForegroundWindow(target.MainWindowHandle);
+        Thread.Sleep(900);
+        SendKeys.SendWait("^+p");
+        Thread.Sleep(250);
+        SendKeys.SendWait("workspace: use agentic layout");
+        Thread.Sleep(250);
+        SendKeys.SendWait("{ENTER}");
+        Thread.Sleep(350);
+    }
     static void StartPanel(string[] args){
         Directory.CreateDirectory(StateDir);
         bool launch=args.Contains("--launch"),standalone=!args.Contains("--overlay");
@@ -17,6 +32,7 @@ partial class Preview {
             start.ArgumentList.Add("--add");start.ArgumentList.Add(root);
             Process.Start(start);
             for(int i=0;i<100&&target==null;i++){System.Threading.Thread.Sleep(150);target=FindZed();}
+            EnsureAgenticLayout(target);
         }
         if(target==null){MessageBox.Show("Buka Zed terlebih dahulu.");return;}
         var handle=target.MainWindowHandle;
@@ -38,7 +54,7 @@ partial class Preview {
             file=possible.FirstOrDefault(File.Exists)??"";
         }
         using var preview=new Preview(handle,signal,done,request,root,file,standalone);
-        if(standalone)preview.Show();
+        if(standalone){preview.Show();preview.Activate();preview.BringToFront();}
         else preview.Show(new OwnerRef(handle));
         Application.Run(preview);
     }
