@@ -1,0 +1,13 @@
+[
+  {
+    "label": "Preview web lokal (browser)",
+    "command": "node .zed/preview.mjs",
+    "args": [],
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "use_new_terminal": true,
+    "allow_concurrent_runs": false,
+    "save": "current",
+    "show_command": false,
+    "show_summary": true
+  }
+]
